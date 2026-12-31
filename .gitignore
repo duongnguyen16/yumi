@@ -22,9 +22,12 @@ web-build/
 
 # Environment files
 .env
-apps/api/.env
-.env.local
-.env.*.local
+.env.*
+.remote.env
+.remote.env.*
+!.env.example
+!.env.sample
+!.env.template
 
 # Logs
 *.log
@@ -62,7 +65,3 @@ coverage/
 
 # Android build output
 android/
-
-
-.env
-apps/mobile/.env
