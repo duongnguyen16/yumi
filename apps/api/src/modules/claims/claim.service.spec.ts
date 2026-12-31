@@ -98,6 +98,7 @@ describe('Kiểm thử ClaimService', () => {
       {} as never,
       notification as never,
       sms as never,
+      {} as never,
     );
     attachUserModel(service, {
       ...eligibleUser,
@@ -143,6 +144,7 @@ describe('Kiểm thử ClaimService', () => {
       {} as never,
       notification as never,
       sms as never,
+      {} as never,
     );
     attachUserModel(service);
 
@@ -153,7 +155,7 @@ describe('Kiểm thử ClaimService', () => {
     expect(sms.sendOtp).not.toHaveBeenCalled();
   });
 
-  it('gửi claim chờ duyệt mà không thay đổi chủ sở hữu địa điểm', async () => {
+  it('gửi claim kèm ảnh và giấy phép mà không thay đổi chủ sở hữu địa điểm', async () => {
     const locationId = new Types.ObjectId();
     const vendorId = new Types.ObjectId();
     const location = {
@@ -186,6 +188,13 @@ describe('Kiểm thử ClaimService', () => {
     };
     const notification = { notify: jest.fn().mockResolvedValue(undefined) };
     const sms = { sendOtp: jest.fn() };
+    const photo = { originalname: 'proof.jpg' } as Express.Multer.File;
+    const license = { originalname: 'license.jpg' } as Express.Multer.File;
+    const proofUrl = 'https://example.com/proof.jpg';
+    const licenseUrl = 'https://example.com/license.jpg';
+    const ownershipImages = {
+      uploadMany: jest.fn().mockResolvedValue([proofUrl, licenseUrl]),
+    };
     const service = new ClaimService(
       locationModel as never,
       claimModel as never,
@@ -194,16 +203,15 @@ describe('Kiểm thử ClaimService', () => {
       {} as never,
       notification as never,
       sms as never,
+      ownershipImages as never,
     );
     attachUserModel(service);
 
-    const result = await service.submit(
+    const result = await service.submitWithImages(
       {
         locationId: String(locationId),
         evidenceFiles: [
           {
-            url: 'https://example.com/proof.jpg',
-            fileType: 'IMAGE',
             geo: { type: 'Point', coordinates: [105.5, 21.0] },
             capturedAt: '2026-07-10T08:00:00.000Z',
             metadata: { siteCode: 'CLG-ABC123' },
@@ -211,8 +219,14 @@ describe('Kiểm thử ClaimService', () => {
         ],
       },
       String(vendorId),
+      [photo],
+      license,
     );
 
+    expect(ownershipImages.uploadMany).toHaveBeenCalledWith(String(vendorId), [
+      photo,
+      license,
+    ]);
     expect(result).toMatchObject({
       success: true,
       claim: { status: 'PENDING' },
@@ -221,6 +235,8 @@ describe('Kiểm thử ClaimService', () => {
       expect.objectContaining({
         evidenceFiles: [
           expect.objectContaining({
+            url: proofUrl,
+            fileType: 'IMAGE',
             metadata: expect.objectContaining({
               siteCodeVerified: true,
             }),
@@ -228,6 +244,7 @@ describe('Kiểm thử ClaimService', () => {
         ],
         vendorId,
         locationId,
+        licenseUrl,
         otpVerified: false,
         status: 'PENDING',
       }),
@@ -283,6 +300,7 @@ describe('Kiểm thử ClaimService', () => {
       {} as never,
       notification as never,
       sms as never,
+      {} as never,
     );
     attachUserModel(service);
 
@@ -349,6 +367,7 @@ describe('Kiểm thử ClaimService', () => {
       {} as never,
       notification as never,
       sms as never,
+      {} as never,
     );
     attachUserModel(service);
 
@@ -412,6 +431,7 @@ describe('Kiểm thử ClaimService', () => {
       {} as never,
       notification as never,
       sms as never,
+      {} as never,
     );
     const userModel = attachUserModel(service, user);
 
@@ -441,6 +461,7 @@ describe('Kiểm thử ClaimService', () => {
       {} as never,
       notification as never,
       sms as never,
+      {} as never,
     );
     attachUserModel(service, { ...eligibleUser, phoneVerified: false });
 
